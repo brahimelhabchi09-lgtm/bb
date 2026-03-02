@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+    app:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        container_name: easycoloc-app
+        restart: unless-stopped
+        volumes:
+            - .:/var/www/html
+            - /var/www/html/vendor
+            - /var/www/html/node_modules
+        networks:
+            - easycoloc
+        depends_on:
+            - db
+
+    webserver:
+        image: nginx:alpine
+        container_name: easycoloc-nginx
+        restart: unless-stopped
+        ports:
+            - "8000:80"
+        volumes:
+            - .:/var/www/html
+            - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+        networks:
+            - easycoloc
+        depends_on:
+            - app
+
+    db:
+        image: mysql:8.0
+        container_name: easycoloc-db
+        restart: unless-stopped
+        environment:
+            MYSQL_DATABASE: easycoloc
+            MYSQL_ROOT_PASSWORD: secret
+            MYSQL_USER: easycoloc
+            MYSQL_PASSWORD: secret
+        ports:
+            - "3306:3306"
+        volumes:
+            - dbdata:/var/lib/mysql
+        networks:
+            - easycoloc
+
+networks:
+    easycoloc:
+        driver: bridge
+
+volumes:
+    dbdata:
+        driver: local
